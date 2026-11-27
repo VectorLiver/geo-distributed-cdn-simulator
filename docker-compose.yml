@@ -1,0 +1,129 @@
+version: '3.8'
+
+services:
+  origin-server:
+    build: ./origin-server
+    container_name: origin-server
+    ports:
+      - "3000:3000"
+    networks:
+      - cdn-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  edge-delhi:
+    build: ./edge-node
+    container_name: edge-delhi
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - ORIGIN_URL=http://origin-server:3000
+      - NODE_ID=delhi
+      - LOCATION=Delhi
+      - CACHE_CAPACITY=100
+      - CACHE_TTL_MS=60000
+    networks:
+      - cdn-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      origin-server:
+        condition: service_healthy
+
+  edge-bangalore:
+    build: ./edge-node
+    container_name: edge-bangalore
+    ports:
+      - "3002:3001"
+    environment:
+      - PORT=3001
+      - ORIGIN_URL=http://origin-server:3000
+      - NODE_ID=bangalore
+      - LOCATION=Bangalore
+      - CACHE_CAPACITY=100
+      - CACHE_TTL_MS=60000
+    networks:
+      - cdn-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      origin-server:
+        condition: service_healthy
+
+  edge-mumbai:
+    build: ./edge-node
+    container_name: edge-mumbai
+    ports:
+      - "3003:3001"
+    environment:
+      - PORT=3001
+      - ORIGIN_URL=http://origin-server:3000
+      - NODE_ID=mumbai
+      - LOCATION=Mumbai
+      - CACHE_CAPACITY=100
+      - CACHE_TTL_MS=60000
+    networks:
+      - cdn-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      origin-server:
+        condition: service_healthy
+
+  router:
+    build: ./router
+    container_name: router
+    ports:
+      - "3004:3002"
+    environment:
+      - PORT=3002
+      - DELHI_URL=http://edge-delhi:3001
+      - BANGALORE_URL=http://edge-bangalore:3001
+      - MUMBAI_URL=http://edge-mumbai:3001
+    networks:
+      - cdn-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      edge-delhi:
+        condition: service_healthy
+      edge-bangalore:
+        condition: service_healthy
+      edge-mumbai:
+        condition: service_healthy
+
+  metrics-dashboard:
+    build: ./metrics-dashboard
+    container_name: metrics-dashboard
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_ROUTER_URL=http://router:3002
+      - VITE_DELHI_URL=http://edge-delhi:3001
+      - VITE_BANGALORE_URL=http://edge-bangalore:3001
+      - VITE_MUMBAI_URL=http://edge-mumbai:3001
+    networks:
+      - cdn-network
+    depends_on:
+      router:
+        condition: service_healthy
+
+networks:
+  cdn-network:
+    driver: bridge

@@ -1,0 +1,105 @@
+services:
+  # Origin Server
+  - type: web
+    name: origin-server
+    runtime: node
+    rootDir: origin-server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: ALLOWED_ORIGINS
+        value: "https://geo-distributed-cdn-simulator.onrender.com,http://localhost:5173"
+    healthCheckPath: /health
+
+  # Edge Node - Delhi
+  - type: web
+    name: edge-node-delhi
+    runtime: node
+    rootDir: edge-node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: NODE_ID
+        value: delhi
+      - key: LOCATION
+        value: Delhi
+      - key: ORIGIN_URL
+        value: http://origin-server:3000
+      - key: ALLOWED_ORIGINS
+        value: "https://geo-distributed-cdn-simulator.onrender.com,http://localhost:5173"
+    healthCheckPath: /health
+
+  # Edge Node - Bangalore
+  - type: web
+    name: edge-node-bangalore
+    runtime: node
+    rootDir: edge-node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: "3002"
+      - key: NODE_ID
+        value: bangalore
+      - key: LOCATION
+        value: Bangalore
+      - key: ORIGIN_URL
+        value: http://origin-server:3000
+      - key: ALLOWED_ORIGINS
+        value: "https://geo-distributed-cdn-simulator.onrender.com,http://localhost:5173"
+    healthCheckPath: /health
+
+  # Edge Node - Mumbai
+  - type: web
+    name: edge-node-mumbai
+    runtime: node
+    rootDir: edge-node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: "3003"
+      - key: NODE_ID
+        value: mumbai
+      - key: LOCATION
+        value: Mumbai
+      - key: ORIGIN_URL
+        value: http://origin-server:3000
+      - key: ALLOWED_ORIGINS
+        value: "https://geo-distributed-cdn-simulator.onrender.com,http://localhost:5173"
+    healthCheckPath: /health
+
+  # Router
+  - type: web
+    name: router
+    runtime: node
+    rootDir: router
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: "3004"
+      - key: DELHI_URL
+        value: http://edge-node-delhi:3001
+      - key: BANGALORE_URL
+        value: http://edge-node-bangalore:3002
+      - key: MUMBAI_URL
+        value: http://edge-node-mumbai:3003
+      - key: ALLOWED_ORIGINS
+        value: "https://geo-distributed-cdn-simulator.onrender.com,http://localhost:5173"
+    healthCheckPath: /health
+
+  # Metrics Dashboard (Static Site)
+  - type: web
+    name: metrics-dashboard
+    runtime: static
+    rootDir: metrics-dashboard
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_ROUTER_URL
+        value: https://router.onrender.com

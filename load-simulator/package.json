@@ -1,0 +1,12 @@
+{
+  "name": "load-simulator",
+  "version": "1.0.0",
+  "description": "Load simulator for CDN testing",
+  "main": "simulate.js",
+  "scripts": {
+    "start": "node simulate.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}
